@@ -346,26 +346,30 @@ class CardManager {
         const useSyncCheckbox = document.getElementById('useSyncStorage');
         const migrateBtn = document.getElementById('migrateBtn');
         
-        if (info.syncAvailable) {
-            if (info.type === 'sync') {
-                storageStatus.textContent = `Cloud Sync Active - ${info.percentUsed}% used (${this.formatBytes(info.bytesInUse)} / ${this.formatBytes(100000)})`;
-                useSyncCheckbox.checked = true;
-                migrateBtn.style.display = 'none';
-                
-                // Show usage bar
-                const usageBar = document.getElementById('storageUsage');
-                usageBar.innerHTML = `<div class="storage-usage-bar" style="width: ${info.percentUsed}%"></div>`;
-            } else {
-                storageStatus.textContent = 'Local Storage Active';
-                useSyncCheckbox.checked = false;
-                
-                // Show migrate button if there are cards
-                if (this.cards.length > 0) {
-                    migrateBtn.style.display = 'block';
-                }
+        // Always enable the checkbox first, then check availability
+        useSyncCheckbox.disabled = false;
+        
+        if (info.type === 'sync') {
+            const percentUsed = info.percentUsed || 0;
+            storageStatus.textContent = `Cloud Sync Active - ${percentUsed}% used (${this.formatBytes(info.bytesInUse || 0)} / ${this.formatBytes(100000)})`;
+            useSyncCheckbox.checked = true;
+            migrateBtn.style.display = 'none';
+            
+            // Show usage bar
+            const usageBar = document.getElementById('storageUsage');
+            usageBar.innerHTML = `<div class="storage-usage-bar" style="width: ${percentUsed}%"></div>`;
+        } else if (info.syncAvailable) {
+            storageStatus.textContent = 'Local Storage Active - Cloud Sync Available';
+            useSyncCheckbox.checked = false;
+            useSyncCheckbox.disabled = false;
+            
+            // Show migrate button if there are cards
+            if (this.cards.length > 0) {
+                migrateBtn.style.display = 'block';
             }
         } else {
-            storageStatus.textContent = 'Chrome Sync not available (sign in to Chrome and enable sync)';
+            storageStatus.textContent = 'Local Storage Only - Chrome Sync not available';
+            useSyncCheckbox.checked = false;
             useSyncCheckbox.disabled = true;
         }
     }

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "SecureCards - Personal Card Manager",
-  "version": "2.0.1",
+  "version": "2.0.2",
   "description": "Securely store and sync your credit and debit cards across all your Chrome browsers",
   "permissions": [
     "storage",
