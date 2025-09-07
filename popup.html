@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Card Manager</title>
+    <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>💳 Card Manager</h1>
+            <button id="addCardBtn" class="btn-primary">+ Add Card</button>
+        </header>
+
+        <div id="categoryTabs" class="category-tabs">
+            <button class="tab-btn active" data-category="all">All Cards</button>
+            <button class="tab-btn" data-category="Personal">Personal</button>
+            <button class="tab-btn" data-category="Business">Business</button>
+            <button class="tab-btn" data-category="Family">Family</button>
+            <button class="tab-btn" data-category="Backup">Backup</button>
+        </div>
+
+        <div id="cardsContainer" class="cards-container">
+            <div class="empty-state">
+                <p>No cards added yet</p>
+                <p class="sub-text">Click "Add Card" to get started</p>
+            </div>
+        </div>
+
+        <div id="addCardModal" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 id="modalTitle">Add New Card</h2>
+                    <button class="close-btn">&times;</button>
+                </div>
+                <form id="cardForm">
+                    <input type="hidden" id="cardId">
+                    
+                    <div class="form-group">
+                        <label for="cardName">Card Name *</label>
+                        <input type="text" id="cardName" placeholder="e.g., Chase Sapphire" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="cardNumber">Card Number *</label>
+                        <input type="text" id="cardNumber" placeholder="1234 5678 9012 3456" maxlength="19" required>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="expiry">Expiry Date *</label>
+                            <input type="text" id="expiry" placeholder="MM/YY" maxlength="5" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="cvv">CVV *</label>
+                            <input type="text" id="cvv" placeholder="123" maxlength="4" required>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="cardholderName">Cardholder Name</label>
+                        <input type="text" id="cardholderName" placeholder="John Doe">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="category">Category *</label>
+                        <select id="category" required>
+                            <option value="Personal">Personal</option>
+                            <option value="Business">Business</option>
+                            <option value="Family">Family</option>
+                            <option value="Backup">Backup</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="billingAddress">Billing Address</label>
+                        <textarea id="billingAddress" rows="2" placeholder="123 Main St, City, State 12345"></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="notes">Notes</label>
+                        <textarea id="notes" rows="2" placeholder="Additional information..."></textarea>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="button" class="btn-secondary cancel-btn">Cancel</button>
+                        <button type="submit" class="btn-primary">Save Card</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div id="toast" class="toast"></div>
+    </div>
+    <script src="popup.js"></script>
+</body>
+</html>
