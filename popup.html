@@ -10,7 +10,14 @@
     <div class="container">
         <header>
             <h1>💳 Card Manager</h1>
-            <button id="addCardBtn" class="btn-primary">+ Add Card</button>
+            <div class="header-actions">
+                <div id="syncStatus" class="sync-status" title="Sync Status">
+                    <span class="sync-icon">🔄</span>
+                    <span class="sync-text">Checking...</span>
+                </div>
+                <button id="settingsBtn" class="icon-btn" title="Settings">⚙️</button>
+                <button id="addCardBtn" class="btn-primary">+ Add Card</button>
+            </div>
         </header>
 
         <div id="categoryTabs" class="category-tabs">
@@ -92,7 +99,45 @@
         </div>
 
         <div id="toast" class="toast"></div>
+
+        <div id="settingsModal" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2>Settings</h2>
+                    <button class="close-btn settings-close">&times;</button>
+                </div>
+                <div class="settings-content">
+                    <div class="setting-group">
+                        <h3>Storage Settings</h3>
+                        <div class="storage-info">
+                            <p id="storageStatus">Loading...</p>
+                            <div id="storageUsage" class="storage-usage"></div>
+                        </div>
+                        <div class="setting-item">
+                            <label class="switch">
+                                <input type="checkbox" id="useSyncStorage">
+                                <span class="slider"></span>
+                            </label>
+                            <div class="setting-label">
+                                <span>Cloud Sync</span>
+                                <small>Sync cards across all your Chrome browsers</small>
+                            </div>
+                        </div>
+                        <button id="migrateBtn" class="btn-secondary" style="display:none;">Migrate to Cloud</button>
+                    </div>
+                    
+                    <div class="setting-group">
+                        <h3>Data Management</h3>
+                        <button id="exportBtn" class="btn-secondary">Export Cards</button>
+                        <button id="importBtn" class="btn-secondary">Import Cards</button>
+                        <button id="clearDataBtn" class="btn-danger">Clear All Data</button>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
+    <script src="crypto.js"></script>
+    <script src="storage.js"></script>
     <script src="popup.js"></script>
 </body>
 </html>

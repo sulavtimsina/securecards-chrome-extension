@@ -3,6 +3,7 @@ class CardManager {
         this.cards = [];
         this.currentCategory = 'all';
         this.editingCardId = null;
+        this.storage = new StorageService();
         this.init();
     }
 
@@ -10,6 +11,15 @@ class CardManager {
         await this.loadCards();
         this.setupEventListeners();
         this.renderCards();
+        this.updateSyncStatus();
+        this.initSettings();
+        
+        // Listen for storage changes from other tabs/devices
+        chrome.storage.onChanged.addListener((changes, area) => {
+            if (area === 'sync' || area === 'local') {
+                this.handleStorageChange();
+            }
+        });
     }
 
     setupEventListeners() {
@@ -31,6 +41,27 @@ class CardManager {
                 this.closeModal();
             }
         });
+        
+        // Settings modal
+        document.getElementById('settingsBtn').addEventListener('click', () => this.openSettings());
+        document.querySelector('.settings-close').addEventListener('click', () => this.closeSettings());
+        document.getElementById('settingsModal').addEventListener('click', (e) => {
+            if (e.target === document.getElementById('settingsModal')) {
+                this.closeSettings();
+            }
+        });
+        
+        // Storage settings
+        document.getElementById('useSyncStorage').addEventListener('change', (e) => this.handleSyncToggle(e));
+        document.getElementById('migrateBtn').addEventListener('click', () => this.migrateToSync());
+        
+        // Data management
+        document.getElementById('exportBtn').addEventListener('click', () => this.exportCards());
+        document.getElementById('importBtn').addEventListener('click', () => this.importCards());
+        document.getElementById('clearDataBtn').addEventListener('click', () => this.clearAllData());
+        
+        // Sync status
+        document.getElementById('syncStatus').addEventListener('click', () => this.updateSyncStatus());
     }
 
     formatCardNumber(e) {
@@ -52,12 +83,12 @@ class CardManager {
     }
 
     async loadCards() {
-        const result = await chrome.storage.local.get(['cards']);
-        this.cards = result.cards || [];
+        this.cards = await this.storage.loadCards();
     }
 
     async saveCards() {
-        await chrome.storage.local.set({ cards: this.cards });
+        await this.storage.saveCards(this.cards);
+        this.updateSyncStatus();
     }
 
     switchCategory(e) {
@@ -284,6 +315,179 @@ class CardManager {
         setTimeout(() => {
             toast.classList.remove('show');
         }, 2000);
+    }
+
+    async updateSyncStatus() {
+        const status = document.getElementById('syncStatus');
+        const icon = status.querySelector('.sync-icon');
+        const text = status.querySelector('.sync-text');
+        
+        const info = await this.storage.getStorageInfo();
+        
+        if (info.type === 'sync') {
+            status.className = 'sync-status synced';
+            icon.textContent = '☁️';
+            text.textContent = 'Synced';
+            status.title = `Using cloud sync (${info.percentUsed}% used)`;
+        } else {
+            status.className = 'sync-status';
+            icon.textContent = '💾';
+            text.textContent = 'Local';
+            status.title = 'Using local storage only';
+        }
+    }
+
+    async initSettings() {
+        const info = await this.storage.getStorageInfo();
+        const prefs = await this.storage.getStoragePreferences();
+        
+        // Update storage info display
+        const storageStatus = document.getElementById('storageStatus');
+        const useSyncCheckbox = document.getElementById('useSyncStorage');
+        const migrateBtn = document.getElementById('migrateBtn');
+        
+        if (info.syncAvailable) {
+            if (info.type === 'sync') {
+                storageStatus.textContent = `Cloud Sync Active - ${info.percentUsed}% used (${this.formatBytes(info.bytesInUse)} / ${this.formatBytes(100000)})`;
+                useSyncCheckbox.checked = true;
+                migrateBtn.style.display = 'none';
+                
+                // Show usage bar
+                const usageBar = document.getElementById('storageUsage');
+                usageBar.innerHTML = `<div class="storage-usage-bar" style="width: ${info.percentUsed}%"></div>`;
+            } else {
+                storageStatus.textContent = 'Local Storage Active';
+                useSyncCheckbox.checked = false;
+                
+                // Show migrate button if there are cards
+                if (this.cards.length > 0) {
+                    migrateBtn.style.display = 'block';
+                }
+            }
+        } else {
+            storageStatus.textContent = 'Sign in to Chrome to enable sync';
+            useSyncCheckbox.disabled = true;
+        }
+    }
+
+    openSettings() {
+        document.getElementById('settingsModal').classList.add('show');
+        this.initSettings();
+    }
+
+    closeSettings() {
+        document.getElementById('settingsModal').classList.remove('show');
+    }
+
+    async handleSyncToggle(e) {
+        const enabled = e.target.checked;
+        
+        if (enabled) {
+            const result = await this.storage.migrateToSync();
+            if (result.success) {
+                this.showToast(result.message);
+                this.updateSyncStatus();
+                this.initSettings();
+            } else {
+                this.showToast(result.message, 'error');
+                e.target.checked = false;
+            }
+        } else {
+            await this.storage.setStoragePreferences({ useSync: false });
+            this.showToast('Switched to local storage');
+            this.updateSyncStatus();
+            this.initSettings();
+        }
+    }
+
+    async migrateToSync() {
+        const result = await this.storage.migrateToSync();
+        if (result.success) {
+            this.showToast(result.message);
+            this.updateSyncStatus();
+            this.initSettings();
+        } else {
+            this.showToast(result.message, 'error');
+        }
+    }
+
+    async handleStorageChange() {
+        // Reload cards when storage changes from another device
+        await this.loadCards();
+        this.renderCards();
+        this.updateSyncStatus();
+    }
+
+    formatBytes(bytes) {
+        if (bytes < 1024) return bytes + ' B';
+        if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+        return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+    }
+
+    async exportCards() {
+        if (this.cards.length === 0) {
+            this.showToast('No cards to export', 'error');
+            return;
+        }
+
+        const dataStr = JSON.stringify(this.cards, null, 2);
+        const dataBlob = new Blob([dataStr], { type: 'application/json' });
+        const url = URL.createObjectURL(dataBlob);
+        
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `cards_backup_${new Date().toISOString().slice(0, 10)}.json`;
+        a.click();
+        
+        URL.revokeObjectURL(url);
+        this.showToast('Cards exported successfully!');
+    }
+
+    async importCards() {
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.accept = '.json';
+        
+        input.addEventListener('change', async (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            
+            try {
+                const text = await file.text();
+                const importedCards = JSON.parse(text);
+                
+                if (!Array.isArray(importedCards)) {
+                    throw new Error('Invalid file format');
+                }
+                
+                // Merge with existing cards (avoid duplicates)
+                const existingIds = new Set(this.cards.map(c => c.id));
+                const newCards = importedCards.filter(c => !existingIds.has(c.id));
+                
+                this.cards = [...this.cards, ...newCards];
+                await this.saveCards();
+                this.renderCards();
+                
+                this.showToast(`Imported ${newCards.length} new cards`);
+            } catch (error) {
+                this.showToast('Failed to import cards', 'error');
+            }
+        });
+        
+        input.click();
+    }
+
+    async clearAllData() {
+        if (confirm('Are you sure you want to delete ALL cards? This cannot be undone!')) {
+            if (confirm('This will permanently delete all your saved cards. Are you absolutely sure?')) {
+                this.cards = [];
+                await this.storage.clearAllData();
+                this.renderCards();
+                this.showToast('All data cleared');
+                this.updateSyncStatus();
+                this.initSettings();
+            }
+        }
     }
 }
 
