@@ -365,7 +365,7 @@ class CardManager {
                 }
             }
         } else {
-            storageStatus.textContent = 'Sign in to Chrome to enable sync';
+            storageStatus.textContent = 'Chrome Sync not available (sign in to Chrome and enable sync)';
             useSyncCheckbox.disabled = true;
         }
     }

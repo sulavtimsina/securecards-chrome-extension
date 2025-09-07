@@ -23,12 +23,14 @@ class StorageService {
 
     async checkSyncAvailability() {
         try {
-            // Test if sync storage is available
+            // Test if sync storage is available by trying to use it
             await chrome.storage.sync.getBytesInUse();
             
-            // Check if user is signed in
-            const userInfo = await chrome.identity.getProfileUserInfo();
-            return !!(userInfo && userInfo.email);
+            // Try to set a test value to confirm sync works
+            await chrome.storage.sync.set({ '_test_sync': true });
+            await chrome.storage.sync.remove('_test_sync');
+            
+            return true;
         } catch (error) {
             console.log('Sync storage not available:', error);
             return false;

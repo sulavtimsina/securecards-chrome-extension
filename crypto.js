@@ -64,14 +64,31 @@ class CryptoService {
 
     async getUserIdentity() {
         try {
-            const userInfo = await chrome.identity.getProfileUserInfo();
-            if (userInfo && userInfo.email) {
-                return userInfo.email;
+            // Try to get a unique identifier from Chrome sync storage
+            const result = await chrome.storage.sync.get(['_user_identity']);
+            if (result._user_identity) {
+                return result._user_identity;
             }
+            
+            // Generate a unique identifier and store it
+            const identity = 'user_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+            await chrome.storage.sync.set({ '_user_identity': identity });
+            return identity;
         } catch (error) {
-            console.log('Could not get user identity, using fallback');
+            // Fallback to local storage if sync is not available
+            try {
+                const result = await chrome.storage.local.get(['_local_identity']);
+                if (result._local_identity) {
+                    return result._local_identity;
+                }
+                
+                const identity = 'local_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+                await chrome.storage.local.set({ '_local_identity': identity });
+                return identity;
+            } catch {
+                return 'DefaultUser';
+            }
         }
-        return 'LocalUser';
     }
 
     async encrypt(data) {
